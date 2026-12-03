@@ -1,0 +1,36 @@
+name: Daily Log
+
+on:
+  schedule:
+    # 02:30 UTC = 08:00 IST, 14:30 UTC = 20:00 IST (safety retry; script skips if already logged today)
+    - cron: '30 2 * * *'
+    - cron: '30 14 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  daily-check-in:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Update daily log
+        env:
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+        run: python3 scripts/update_log.py
+
+      - name: Commit and push if updated
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git config user.name "mohithvulisi"
+          git config user.email "vulisimohithsai@gmail.com"
+          git add logs/ README.md
+          TODAY=$(date -u +%Y-%m-%d)
+          git commit -m "chore(log): daily check-in for $TODAY"
+          git push
